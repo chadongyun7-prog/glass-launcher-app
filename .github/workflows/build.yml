@@ -16,7 +16,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK & Gradle Wrapper
+      - name: Setup Android SDK & Directories
         run: |
           mkdir -p app/src/main/java/com/example/glasslauncher
           mkdir -p app/src/main/res/values
@@ -24,6 +24,20 @@ jobs:
       - name: Create settings.gradle
         run: |
           cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           rootProject.name = "GlassLauncher"
           include ':app'
           EOF
@@ -31,19 +45,9 @@ jobs:
       - name: Create build.gradle (root)
         run: |
           cat << 'EOF' > build.gradle
-          buildscript {
-              ext.kotlin_version = '1.9.22'
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:8.2.2'
-                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-              }
-          }
-          task clean(type: Delete) {
-              delete rootProject.buildDir
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.22' apply false
           }
           EOF
 
@@ -98,7 +102,7 @@ jobs:
               <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
               <application
                   android:label="GlassLauncher"
-                  android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+                  android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
@@ -113,23 +117,17 @@ jobs:
           </manifest>
           EOF
 
-      - name: Create strings.xml
-        run: |
-          cat << 'EOF' > app/src/main/res/values/strings.xml
-          <resources>
-              <string name="app_name">GlassLauncher</string>
-          </resources>
-          EOF
-
       - name: Copy MainActivity.kt
         run: |
           cp src/MainActivity.kt app/src/main/java/com/example/glasslauncher/MainActivity.kt
 
-      - name: Create gradle wrapper & build APK
-        run: |
-          sudo apt-get update && sudo apt-get install -y gradle
-          gradle wrapper --gradle-version 8.2
-          ./gradlew assembleDebug
+      - name: Setup Gradle & Build APK
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
+      - name: Assemble Debug APK
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

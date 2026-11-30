@@ -21,6 +21,13 @@ jobs:
           mkdir -p app/src/main/java/com/example/glasslauncher
           mkdir -p app/src/main/res/values
 
+      - name: Create gradle.properties
+        run: |
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
+
       - name: Create settings.gradle
         run: |
           cat << 'EOF' > settings.gradle
